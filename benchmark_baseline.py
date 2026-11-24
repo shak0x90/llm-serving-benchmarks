@@ -13,9 +13,30 @@ PROMPTS = {
     "long_prompt": ("In distributed LLM serving systems, memory bandwidth and KV-cache capacity limit batch sizes. " * 60),
 }
 
+print("warming up the model...")
+warmup_payload = json.dumps({
+    "model": MODEL,
+      "prompt": "Hi",
+        "stream": False,
+        "options": {"num_predict":1}
+        }).encode("utf-8")
+
+
+warmup_req = urllib.request.Request(URL, data=warmup_payload, headers={"Content-Type": "application/json"})
+with urllib.request.urlopen(warmup_req) as resp:
+    resp.read()
+
+print("done warming up the model. running benchmarks...")
+
 rows = []
 for name, prompt in PROMPTS.items():
-    payload = json.dumps({"model": MODEL, "prompt": prompt, "stream": False}).encode("utf-8")
+# 2. UPDATED: Fixed output length (128 tokens) & deterministic sampling (temperature 0)
+    payload = json.dumps({
+        "model": MODEL,
+        "prompt": prompt,
+        "stream": False,
+        "options": {"num_predict": 128, "temperature": 0}
+    }).encode("utf-8")    
     req = urllib.request.Request(URL, data=payload, headers={"Content-Type": "application/json"})
     
     t0 = time.perf_counter()
@@ -42,9 +63,11 @@ for name, prompt in PROMPTS.items():
     rows.append(row)
     print(row)
 
-with open("data/baseline.csv", "w", newline="", encoding="utf-8") as f:
+# 3. UPDATED: Save to a new CSV so Day 1's baseline.csv stays intact
+output_file = "data/baseline_controlled.csv"
+with open(output_file, "w", newline="", encoding="utf-8") as f:
     writer = csv.DictWriter(f, fieldnames=rows[0].keys())
     writer.writeheader()
     writer.writerows(rows)
 
-print("\nSaved results to data/baseline.csv")
+print(f"\nSaved results to {output_file}")

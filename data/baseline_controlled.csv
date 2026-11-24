@@ -1,0 +1,4 @@
+timestamp,workload,prompt_tokens,prefill_ms,prefill_tok_sec,output_tokens,decode_ms,decode_tok_sec,wall_ms
+2026-11-24T16:36:43,short_prompt,39,115.57,337.5,68,3847.93,17.7,6275.13
+2026-11-24T16:36:54,medium_prompt,241,949.59,253.8,128,7305.4,17.5,10630.06
+2026-11-24T16:37:11,long_prompt,1050,4598.21,228.3,128,10346.73,12.4,17093.84

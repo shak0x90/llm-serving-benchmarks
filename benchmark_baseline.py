@@ -4,7 +4,7 @@ import urllib.request
 import json
 from datetime import datetime
 
-URL = "http://localhost:11434/api/generate"
+URL = "http://127.0.0.1:11434/api/generate"
 MODEL = "qwen2.5:1.5b"
 
 PROMPTS = {
@@ -45,9 +45,11 @@ for name, prompt in PROMPTS.items():
     wall_ms = (time.perf_counter() - t0) * 1000
 
     p_tok = data.get("prompt_eval_count", 0)
+    load_ms = data.get("load_duration", 0) / 1e6
     p_ms = data.get("prompt_eval_duration", 1) / 1e6
     g_tok = data.get("eval_count", 0)
     g_ms = data.get("eval_duration", 1) / 1e6
+    total_ms = data.get("total_duration", 0) / 1e6
 
     row = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
@@ -58,13 +60,16 @@ for name, prompt in PROMPTS.items():
         "output_tokens": g_tok,
         "decode_ms": round(g_ms, 2),
         "decode_tok_sec": round(g_tok / (g_ms / 1000), 1),
+        "load_ms": round(load_ms, 2),
+        "total_ms": round(total_ms, 2),
         "wall_ms": round(wall_ms, 2),
+        "overhead_ms": round(wall_ms - total_ms, 2),
     }
     rows.append(row)
     print(row)
 
 # 3. UPDATED: Save to a new CSV so Day 1's baseline.csv stays intact
-output_file = "data/baseline_controlled.csv"
+output_file = "data/baseline_controlled_v2.csv"
 with open(output_file, "w", newline="", encoding="utf-8") as f:
     writer = csv.DictWriter(f, fieldnames=rows[0].keys())
     writer.writeheader()

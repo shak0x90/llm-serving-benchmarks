@@ -1,10 +1,11 @@
 import csv
+import sys
 import json
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-URL = "http://localhost:11434/api/generate"
+URL = "http://127.0.0.1:11434/api/generate"
 MODEL = "qwen2.5:1.5b"
 PROMPT = "Explain how operating system virtual memory paging works in detail."
 CONCURRENCY_LEVELS = [1, 2, 4]
@@ -26,19 +27,26 @@ def send_request(req_id, concurrency):
         data = json.loads(resp.read().decode("utf-8"))
     wall_ms = (time.perf_counter() - t0) * 1000
 
-    p_ms = data.get("prompt_eval_duration", 1) / 1e6
+    load_ms = data.get("load_duration", 0) / 1e6
+    p_ms = data.get("prompt_eval_duration", 0) / 1e6
+    g_ms = data.get("eval_duration", 0) / 1e6
+    total_ms = data.get("total_duration", 0) / 1e6
     g_tok = data.get("eval_count", 0)
-    g_ms = data.get("eval_duration", 1) / 1e6
 
     return {
         "concurrency": concurrency,
         "req_id": req_id,
         "output_tokens": g_tok,
+        "load_ms": round(load_ms, 1),
         "prefill_ms": round(p_ms, 1),
         "decode_ms": round(g_ms, 1),
-        "decode_tok_sec": round(g_tok / (g_ms / 1000), 1),
+        "total_ms": round(total_ms, 1),
+        "decode_tok_sec": round(g_tok / (g_ms / 1000), 1) if g_ms else 0,
         "wall_ms": round(wall_ms, 1),
-        "wait_ms": round(wall_ms - p_ms - g_ms, 1),
+        # time inside Ollama that is not load/prefill/decode (e.g. queueing)
+        "server_wait_ms": round(total_ms - load_ms - p_ms - g_ms, 1),
+        # time outside Ollama (connection setup, HTTP)
+        "overhead_ms": round(wall_ms - total_ms, 1),
     }
 
 
@@ -60,13 +68,15 @@ for c in CONCURRENCY_LEVELS:
     for r in batch_rows:
         print(
             f"  User {r['req_id']}: wall={r['wall_ms']} ms | "
-            f"decode={r['decode_ms']} ms ({r['decode_tok_sec']} tok/s)"
-            f"decode={r['decode_ms']} ms ({r['decode_tok_sec']} tok/s)"
+            f"decode={r['decode_ms']} ms ({r['decode_tok_sec']} tok/s) | "
+            f"server_wait={r['server_wait_ms']} ms | overhead={r['overhead_ms']} ms"
         )
     all_rows.extend(batch_rows)
     time.sleep(1)
 
-output_file = "data/concurrency.csv"
+# Usage: python benchmark_concurrency.py p1   (or p4) -> data/concurrency_p1_v2.csv
+label = sys.argv[1] if len(sys.argv) > 1 else "run"
+output_file = f"data/concurrency_{label}_v2.csv"
 with open(output_file, "w", newline="", encoding="utf-8") as f:
     writer = csv.DictWriter(f, fieldnames=all_rows[0].keys())
     writer.writeheader()

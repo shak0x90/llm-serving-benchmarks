@@ -45,7 +45,6 @@ The v1 CSVs are kept for reference; results above use `*_v2.csv`.
 | `check_localhost.py` | Measures `localhost` vs. `127.0.0.1` connection latency |
 | `data/` | Raw CSV results (`*_v2.csv` = corrected runs) |
 | `notes.md` | Running research notes and findings |
-| `PLAN.md` | 30-day research roadmap |
 
 ### Logged fields
 
@@ -100,7 +99,7 @@ Each script warms the model up before measuring and uses `temperature: 0` with a
 
 ## Roadmap
 
-See [`PLAN.md`](PLAN.md). Next up:
+Next up:
 - **Harness v2:** repeated runs and streaming TTFT measurement.
 - **KV-cache sizing:** theoretical ~28 KB/token for qwen2.5:1.5b, checked against measured VRAM.
 - **KV-cache quantization.**

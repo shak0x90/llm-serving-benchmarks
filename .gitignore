@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Personal planning (kept local)
+PLAN.md
+ROADMAP.md
